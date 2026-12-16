@@ -15,6 +15,18 @@ action=$2
 shift 2
 uuid_pattern='^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$'
 kopia() { docker exec "$container" kopia "$@"; }
+snapshot() {
+  local manifest
+  manifest=$(kopia snapshot create --json --fail-fast --force-disable-actions "$@") || return
+  if ! jq -e '(.id | type == "string" and length > 0) and
+              (.rootEntry.summ.numFailed == 0) and
+              ((.rootEntry.summ.numIgnoredErrors // 0) == 0) and
+              (.incomplete == null)' <<< "$manifest" >/dev/null; then
+    printf '%s\n' 'Kopia did not report a complete snapshot without read errors.' >&2
+    return 1
+  fi
+  printf '%s\n' "$manifest"
+}
 
 case "$action" in
   backup)
@@ -22,15 +34,14 @@ case "$action" in
     if [[ $# -eq 0 ]]; then
       printf '%s\n' 'Taking a live backup. Files may come from different points in time.' >&2
     fi
-    kopia snapshot create --json --fail-fast --force-disable-actions /data/workspaces
+    snapshot /data/workspaces
     ;;
   archive)
     [[ $# -eq 2 && "$1" =~ $uuid_pattern && "$2" == --stopped ]] || usage
     source_path="/data/workspaces/$1"
     docker exec "$container" test -d "$source_path/home"
     docker exec "$container" test -d "$source_path/source"
-    kopia snapshot create --json --fail-fast --force-disable-actions \
-      --pin="coder-workspace-$1" "$source_path"
+    snapshot --pin="coder-workspace-$1" "$source_path"
     ;;
   restore)
     [[ $# -ge 1 && $# -le 2 && "$1" =~ ^k[[:xdigit:]]+$ ]] || usage

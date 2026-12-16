@@ -25,8 +25,7 @@ succeeds. Errors stop bootstrap with a non-secret diagnostic and can be retried
 by restarting the app. CLI/API response details are inspected in Coder, not
 echoed into potentially public installation logs.
 
-Generate the bundled Compose archive with `python3 scripts/coder-dev/package.py`
-after editing these files. Do not edit the base64 archive directly.
+The platform workflow packages bootstrap alongside the digest-pinned template.
 
 `lifecycle.py` supplies the equivalent of pre-stop/post-start handling through
 Docker SIGTERM and dependency ordering. The bootstrap service has thirty minutes
@@ -40,8 +39,5 @@ kept in the journal, but does not make the Coder app unhealthy; bootstrap
 continues retrying without submitting duplicate start builds.
 This path is scenario tested; live Docker shutdown/backup behavior is pending.
 
-After workspace stopping, snapshot.py creates filtered UTC-dated home/source
-snapshots in /snapshots, shares unchanged files locally and retains three. Check
-status.json and latest.json freshness: native RunTipi backup cannot be aborted
-by a helper failure. Live workspace files are mounted from a retained shared
-named volume at /workspaces. See the app README for migration and recovery.
+Kopia backs up source and home from the retained workspace volume. See the
+[recovery guide](../docs/recovery.md) for verified, staged restores.

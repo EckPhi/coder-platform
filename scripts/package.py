@@ -14,7 +14,6 @@ def render():
     files = sorted((ROOT / "bootstrap").glob("*.py")) + [
         ROOT / "bootstrap/server.sh",
         lock,
-        ROOT / "template/.terraformignore",
         ROOT / "template/.terraform.lock.hcl",
         ROOT / "template/storage-migrate.sh",
         *sorted((ROOT / "template").glob("*.tf")),

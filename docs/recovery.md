@@ -10,7 +10,8 @@ stop builds to finish before snapshotting.
 
 ## Backup and staged restore
 
-Use the actual Kopia container name from the RunTipi host. For a full recovery
+Run the helper on the RunTipi host with Docker and `jq`. Use the actual Kopia
+container name. For a full recovery
 point, keep all workspaces stopped while you create the workspace snapshot and
 a matching RunTipi backup of Coder. Prevent workspace starts and template/user
 changes during the backup window. RunTipi holds PostgreSQL, provisioner state,
@@ -29,8 +30,8 @@ docker exec "$KOPIA_CONTAINER" kopia snapshot verify --verify-files-percent=100 
 scripts/kopia-workspace.sh "$KOPIA_CONTAINER" restore "$backup_root" "$WORKSPACE_UUID"
 ```
 
-The `--stopped` argument records the operator's confirmation. Check Coder
-before running it. The restore prints a unique staging path. Inspect the
+The `--stopped` argument is an operator assertion. Confirm the stop build in
+Coder before passing it. The helper rejects snapshots that report read errors. The restore prints a unique staging path. Inspect the
 staged source and home files, including uncommitted changes, Git metadata,
 symlinks, executable bits, and ownership. Keep the staging volume private.
 
@@ -71,6 +72,8 @@ and restored files. Keep the original backup until that validation passes.
    the live workspace volume in place during the pilot.
 
 `tests/kopia-drill.sh` exercises both backup types and restores real files with
-Kopia in Docker, using disposable volumes. Run that drill before the platform
+Kopia in Docker, using disposable volumes. It verifies all snapshot contents,
+checks permissions and symlinks, then copies the staged archive into a fresh
+volume and reads it as UID 1000. Run that drill before the platform
 rollout. Automatic local-file eviction is a later phase, after testing operator
 recovery and designing a start/restore interlock.

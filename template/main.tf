@@ -225,16 +225,16 @@ resource "docker_container" "docker_permissions" {
   }
 }
 resource "docker_container" "docker_development" {
-  count        = data.coder_parameter.docker_development.value == "true" ? data.coder_workspace.me.start_count : 0
-  name         = "coder-dev-${data.coder_workspace.me.id}-docker"
-  hostname     = data.coder_workspace.me.name
-  image        = docker_image.docker_development[0].image_id
-  depends_on   = [docker_container.docker_permissions, docker_container.storage]
-  privileged   = true
+  count         = data.coder_parameter.docker_development.value == "true" ? data.coder_workspace.me.start_count : 0
+  name          = "coder-dev-${data.coder_workspace.me.id}-docker"
+  hostname      = data.coder_workspace.me.name
+  image         = docker_image.docker_development[0].image_id
+  depends_on    = [docker_container.docker_permissions, docker_container.storage]
+  privileged    = true
   security_opts = var.docker_apparmor_profile == "" ? [] : ["apparmor=${var.docker_apparmor_profile}"]
-  user         = "1000:1000"
-  wait         = true
-  wait_timeout = 180
+  user          = "1000:1000"
+  wait          = true
+  wait_timeout  = 180
   # Bind only a Unix socket; never introduce a Docker TCP listener.
   command = ["dockerd", "--host=unix:///run/user/1000/docker.sock"]
   env     = ["DOCKER_TLS_CERTDIR=", "DOCKER_HOST=unix:///run/user/1000/docker.sock"]
