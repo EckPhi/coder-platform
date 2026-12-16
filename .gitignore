@@ -1,0 +1,7 @@
+__pycache__/
+.terraform/
+*.tfstate*
+*.tfvars
+.env
+template/image-lock.json
+build/
