@@ -1,0 +1,27 @@
+name: Dependency updates
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    concurrency: coder-platform-renovate
+    env:
+      RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+    steps:
+      - name: Require an Actions-triggering Renovate credential
+        run: |
+          if [[ -z "$RENOVATE_TOKEN" ]]; then
+            echo '::error::Configure RENOVATE_TOKEN for this repository so Renovate PRs trigger CI.'
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npx --yes renovate@40 "$GITHUB_REPOSITORY"

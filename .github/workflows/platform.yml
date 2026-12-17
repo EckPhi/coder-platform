@@ -1,38 +1,12 @@
 name: Coder platform
 
 on:
-  push:
-    branches: [main]
-    paths: ['template/image/**', 'scripts/image-lock.py', 'tests/image-smoke.sh']
-  pull_request:
-    paths: ['template/image/**', 'scripts/image-lock.py', 'tests/image-smoke.sh', '.github/workflows/platform.yml']
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
-concurrency:
-  group: coder-platform-${{ github.sha }}
-  cancel-in-progress: false
-
 jobs:
-  recovery:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: python3 -m unittest discover -s tests
-
-      - name: Validate the locked Terraform template
-        run: |
-          docker run --rm -e TF_DATA_DIR=/tmp/terraform-data -v "$PWD/template:/src:ro" \
-            --entrypoint /bin/sh hashicorp/terraform:1.15.5 -ec '
-              cd /src
-              terraform fmt -check
-              terraform init -backend=false -lockfile=readonly -input=false
-              terraform validate
-            '
-      - run: tests/kopia-drill.sh
-
   images:
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 60
@@ -77,7 +51,11 @@ jobs:
           tag="$image:$GITHUB_SHA-$variant"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag coder-workspace:ci "$tag"
-          docker push "$tag"
+          for attempt in 1 2 3; do
+            if docker push "$tag"; then break; fi
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            sleep 5
+          done
           pinned=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -er '.digest')
           printf '%s\n' "$pinned" > "$variant.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -89,7 +67,7 @@ jobs:
 
   bundle:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [images, recovery]
+    needs: images
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -104,6 +82,6 @@ jobs:
           python3 scripts/image-lock.py digests "$GITHUB_REPOSITORY" "$GITHUB_SHA" > build/image-lock.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: coder-platform-${{ github.sha }}
+          name: workspace-lock
           path: build/
           if-no-files-found: error

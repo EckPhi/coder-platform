@@ -84,8 +84,10 @@ ENTRYPOINT ["/usr/local/bin/workspace-entrypoint"]
 
 # Add Python-specific development and browser runtime dependencies.
 FROM base AS python
+# renovate: datasource=pypi depName=poetry
+ARG POETRY_VERSION=2.2.1
 ENV PATH=/usr/local/bin:/opt/dev-tools/bin:$PATH
-RUN /opt/dev-tools/bin/pip install --no-cache-dir poetry==2.2.1 && \
+RUN /opt/dev-tools/bin/pip install --no-cache-dir "poetry==$POETRY_VERSION" && \
     apt-get update && apt-get install -y --no-install-recommends \
     libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 \
     libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 \
@@ -106,15 +108,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gosu coder rustup component add rustfmt clippy rust-analyzer && \
     gosu coder rustup target add wasm32-wasip2
 
-# Official source commit for Flutter 3.47.3; SDK downloads happen while building.
-# This target is AMD64 only; bootstrap omits it on ARM64 hosts.
+# The pinned Flutter release is AMD64-only.
 FROM base AS flutter
+# renovate: datasource=github-tags depName=flutter/flutter
+ARG FLUTTER_RELEASE=3.47.3
 RUN test "`dpkg --print-architecture`" = amd64 && \
     apt-get update && apt-get install -y --no-install-recommends \
     xz-utils libglu1-mesa libgtk-3-dev liblzma-dev openjdk-17-jdk-headless && \
     rm -rf /var/lib/apt/lists/* && \
-    git clone --depth 1 --branch 3.47.3 https://github.com/flutter/flutter.git /opt/flutter && \
-    test "`git -C /opt/flutter rev-parse HEAD`" = e8113bf45620cbeb8aff64947ee4c93e16adb4cf && \
+    git clone --depth 1 --branch "$FLUTTER_RELEASE" https://github.com/flutter/flutter.git /opt/flutter && \
+    test "`git -C /opt/flutter describe --tags --exact-match HEAD`" = "$FLUTTER_RELEASE" && \
     chown -R coder:coder /opt/flutter
 ENV PATH=/opt/flutter/bin:$PATH PUB_CACHE=/cache/pub
 # Runtime /cache is a bind mount created by the entrypoint, not present at build time.

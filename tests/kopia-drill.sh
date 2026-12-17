@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-image=$(awk '$1 == "image:" {print $2; exit}' docs/kopia.runtipi.yml)
+image=$(awk '$1 == "FROM" && $2 ~ /^kopia\/kopia:/ {print $2; exit}' Dockerfile)
 suffix="coder-kopia-drill-$$-$RANDOM"
 source_volume="$suffix-source"
 state_volume="$suffix-state"

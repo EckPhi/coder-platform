@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["dockerfile", "terraform", "custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^template\/image\/Dockerfile$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>npm|pypi|github-tags) depName=(?<depName>[^\\s]+)\\r?\\nARG [A-Z0-9_]+=(?<currentValue>[^\\r\\n]+)"]
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^template\/image\/Dockerfile$/"],
+      "matchStrings": ["# renovate: datasource=git-refs depName=(?<depName>[^ ]+) ref=(?<currentValue>[^\\r\\n]+)\\r?\\nARG [A-Z0-9_]+=(?<currentDigest>[a-f0-9]{40})"],
+      "packageNameTemplate": "https://github.com/{{{depName}}}",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^template\/main\\.tf$/"],
+      "matchStrings": ["name\\s*=\\s*\"(?<depName>docker):(?<currentValue>[^\"\\r\\n]+)\""],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {"matchPackageNames": ["postgres"], "enabled": false},
+    {"matchPackageNames": ["python"], "matchFileNames": ["template/image/Dockerfile"], "allowedVersions": "<3.15"},
+    {"matchPackageNames": ["kopia/kopia"], "versioning": "regex:^(?<major>\\d{8})\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"},
+    {"matchUpdateTypes": ["major", "minor", "patch", "digest", "pin"], "automerge": true, "platformAutomerge": false}
+  ]
+}

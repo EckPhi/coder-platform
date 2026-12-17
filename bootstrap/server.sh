@@ -11,7 +11,11 @@ fi
 if ! id -G coder | tr ' ' '\n' | grep -qx "$gid"; then
   addgroup coder "$group"
 fi
-mkdir -p /home/coder
+mkdir -p /home/coder /runtime/bin
+# Provisioning can start as soon as the API is ready.
+cp /usr/local/bin/kopia /runtime/bin/kopia.tmp
+chmod 755 /runtime/bin/kopia.tmp
+mv -f /runtime/bin/kopia.tmp /runtime/bin/kopia
 chown 1000:1000 /home/coder
 export CODER_ACCESS_URL="${CODER_DEV_ACCESS_URL_OVERRIDE:-$CODER_ACCESS_URL}"
 case "$CODER_ACCESS_URL" in

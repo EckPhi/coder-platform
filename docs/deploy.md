@@ -8,14 +8,12 @@ versioned workspace image tags.
 
 [The RunTipi store](https://github.com/EckPhi/mistborn-store/tree/main/apps/coder-dev)
 pins the runtime release and provides the routing, settings, state, volume
-mounts and PostgreSQL service. The same image runs in four roles:
+mounts and PostgreSQL service. The same image runs in three roles:
 
-- `assets` initializes app-data and stages the pinned Kopia binary for the
-  workspace storage initializer.
 - `server` runs Coder under UID 1000 and provisions workspaces through the host
-  Docker socket.
-- `bootstrap` publishes templates from the image and manages the default
-  workspace and graceful shutdown history.
+  Docker socket. It stages the Kopia executable before opening the API.
+- `bootstrap` prepares app-data and workspace volumes, drops privileges,
+  publishes the templates, and handles graceful workspace shutdown and resume.
 - `offload` checks opted-in stopped workspaces. It reads bootstrap state and
   has access to workspace data and the repository configuration.
 
@@ -30,11 +28,15 @@ Apply the new template explicitly to a stopped workspace. Restore any
 archived workspace and turn its offload setting off before selecting a
 template from before the offload feature.
 
-The [workspace image workflow](https://github.com/EckPhi/coder-platform/actions/workflows/platform.yml)
-publishes the fourteen workspace variants. To promote a new workspace image
-set, put the workflow's `image-lock.json` in `template/` and include it in the
-next runtime release. Update `VERSION` before publishing a new runtime
-release and attach the runtime workflow's `release.json` to its GitHub
-release. The store uses that digest for every runtime role.
+The hourly dependency workflow uses Renovate to track Coder, Kopia, workspace
+base images, tool versions, and Terraform dependencies. Configure the
+repository's `RENOVATE_TOKEN` with a repository-scoped GitHub App or fine-grained
+PAT that can open and update pull requests and trigger PR CI. Require the Coder
+runtime workflow checks in the default-branch ruleset so eligible dependency
+PRs can merge only after checks pass. PostgreSQL stays under RunTipi maintenance, with major upgrades handled manually.
 
-See the [recovery guide](recovery.md) for Kopia setup and the disposable pilot.
+The release workflow builds the workspace matrix and embeds the resulting
+digests in both runtime builds. It runs the disposable offload-and-restore pilot
+on each architecture before publishing a release and manifest. RunTipi consumes
+the release through the store. See the [recovery guide](recovery.md) for Kopia
+setup and the disposable pilot.
