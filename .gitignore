@@ -3,5 +3,4 @@ __pycache__/
 *.tfstate*
 *.tfvars
 .env
-template/image-lock.json
 build/
