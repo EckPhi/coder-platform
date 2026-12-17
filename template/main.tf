@@ -1,14 +1,5 @@
 provider "coder" {}
-provider "docker" {
-  host = "unix:///var/run/docker.sock"
-  dynamic "registry_auth" {
-    for_each = fileexists("/home/coder/.docker/config.json") ? [1] : []
-    content {
-      address     = "ghcr.io"
-      config_file = "/home/coder/.docker/config.json"
-    }
-  }
-}
+provider "docker" { host = "unix:///var/run/docker.sock" }
 data "coder_provisioner" "me" {}
 data "coder_workspace" "me" {}
 data "coder_workspace_owner" "me" {}
@@ -19,6 +10,14 @@ data "coder_parameter" "docker_development" {
   description  = "Isolated rootless daemon, no host socket. Requires a privileged sidecar for user namespaces; trusted hosts only."
   type         = "bool"
   default      = "true"
+  mutable      = true
+}
+data "coder_parameter" "offload_inactive" {
+  name         = "offload_inactive"
+  display_name = "Archive this workspace when inactive"
+  description  = "Allow the RunTipi offload worker to archive stopped source and home to Kopia and restore them at startup."
+  type         = "bool"
+  default      = "false"
   mutable      = true
 }
 data "coder_parameter" "ai_agents" {
@@ -295,12 +294,30 @@ resource "docker_container" "storage" {
   name         = "coder-dev-${data.coder_workspace.me.id}-storage"
   image        = docker_image.development[0].image_id
   user         = "0:0"
-  network_mode = "none"
+  network_mode = "bridge"
   must_run     = false
   attach       = true
   entrypoint   = ["/bin/bash", "-ec"]
-  command      = [file("${path.module}/storage-migrate.sh")]
-  env          = ["WORKSPACE_ID=${data.coder_workspace.me.id}"]
+  command      = [file("${path.module}/storage-migrate.sh"), "workspace-storage", file("${path.module}/offload.py")]
+  env = [
+    "WORKSPACE_ID=${data.coder_workspace.me.id}",
+    "WORKSPACE_TEMPLATE=${data.coder_workspace.me.template_id}",
+    "WORKSPACE_TEMPLATE_VERSION=${data.coder_workspace.me.template_version}",
+    "WORKSPACE_OFFLOAD=${data.coder_parameter.offload_inactive.value}",
+    # A failed start must run the initializer again after the repository recovers.
+    "WORKSPACE_STORAGE_RUN=${timestamp()}",
+  ]
+  lifecycle {
+    postcondition {
+      condition     = self.exit_code == 0
+      error_message = "Workspace storage preparation failed. Check the storage container logs and Kopia connection before retrying."
+    }
+  }
+  logs = true
+  volumes {
+    host_path      = "${var.data_root}/offload"
+    container_path = "/offload"
+  }
   volumes {
     host_path      = var.data_root
     container_path = "/legacy"

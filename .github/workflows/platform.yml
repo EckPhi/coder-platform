@@ -3,7 +3,9 @@ name: Coder platform
 on:
   push:
     branches: [main]
+    paths: ['template/image/**', 'scripts/image-lock.py', 'tests/image-smoke.sh']
   pull_request:
+    paths: ['template/image/**', 'scripts/image-lock.py', 'tests/image-smoke.sh', '.github/workflows/platform.yml']
   workflow_dispatch:
 
 permissions:
@@ -99,10 +101,7 @@ jobs:
       - name: Assemble version-pinned deployment files
         run: |
           mkdir -p build
-          python3 scripts/image-lock.py digests "$GITHUB_REPOSITORY" "$GITHUB_SHA" > template/image-lock.json
-          python3 scripts/package.py build/docker-compose.yml
-          cp template/image-lock.json build/
-          tar -czf build/coder-template.tar.gz --exclude=image -C template .
+          python3 scripts/image-lock.py digests "$GITHUB_REPOSITORY" "$GITHUB_SHA" > build/image-lock.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: coder-platform-${{ github.sha }}

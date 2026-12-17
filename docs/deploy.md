@@ -1,43 +1,40 @@
-# Deploying prebuilt workspaces
+# Deploying Coder Platform
 
-On a successful [Coder platform run](https://github.com/EckPhi/coder-platform/actions),
-download the artifact named `coder-platform-<commit>`. It contains the
-native-image digest lock, a Coder CLI template archive, and a generated RunTipi
-Compose file. Keep the artifact with the commit you plan to deploy. Each
-workspace selects the digest matching its language, provisioner architecture,
-and existing **Enable AI coding tools** setting.
+The [runtime release](https://github.com/EckPhi/coder-platform/releases) publishes
+one digest for Linux AMD64 and ARM64. Its image contains Coder, the bootstrap,
+the Kopia binary, the offload worker, and the Terraform templates with a
+workspace image lock. The published GHCR package also holds the separately
+versioned workspace image tags.
 
-For an isolated test installation, let the Coder provisioner read the private
-GHCR package. On the RunTipi host, use a dedicated GHCR credential with read
-access to the package and create `<coder app-data>/coder/.docker/config.json`
-before starting the app. Use a Docker config with a direct `auth` entry for
-`ghcr.io` so it works inside the provisioner container. Set owner to
-`1000:1000` and permissions to `0600`. Keep the credential in your installation
-secret backup. The embedded provisioner reads the file at
-`/home/coder/.docker/config.json`. External provisioners need the same file at
-that path. Validate registry access with a disposable workspace before rollout.
+[The RunTipi store](https://github.com/EckPhi/mistborn-store/tree/main/apps/coder-dev)
+pins the runtime release and provides the routing, settings, state, volume
+mounts and PostgreSQL service. The same image runs in four roles:
 
-The [store's Coder app](https://github.com/EckPhi/mistborn-store/tree/main/apps/coder-dev)
-provides the RunTipi metadata and installer form. In an isolated store checkout,
-replace its generated `docker-compose.yml` with the artifact and update its
-metadata revision. The artifact includes the bootstrap and templates, so
-RunTipi can install it without reaching the private source repository. Use a
-separate test Docker host because the current volume names are fixed.
+- `assets` initializes app-data and stages the pinned Kopia binary for the
+  workspace storage initializer.
+- `server` runs Coder under UID 1000 and provisions workspaces through the host
+  Docker socket.
+- `bootstrap` publishes templates from the image and manages the default
+  workspace and graceful shutdown history.
+- `offload` checks opted-in stopped workspaces. It reads bootstrap state and
+  has access to workspace data and the repository configuration.
 
-Bootstrap publishes new template versions. Existing workspaces adopt them
-when explicitly updated. Test a new workspace of each stack and an upgrade of
-one representative workspace, checking IDE access, both AI image settings, and
-stop/start persistence with the same workspace UUID. For rollback, select the
-previous template version. Keep its artifacts and images available.
+Only the server receives the Docker socket. The storage initializer obtains
+the restore hook from the chosen template version and the Kopia executable
+from the app's runtime directory. It restores under the same lock used by
+the offload worker before dependent containers can start. Workspaces retain
+their existing UUID-based storage paths.
 
-For a direct Coder CLI test, extract `coder-template.tar.gz` into an empty
-directory and publish under a temporary template name. Pass the original
-RunTipi app-data path on the Docker host and choose one of the four stacks.
+Existing installations receive the new template versions through bootstrap.
+Apply the new template explicitly to a stopped workspace. Restore any
+archived workspace and turn its offload setting off before selecting a
+template from before the offload feature.
 
-```sh
-coder templates push platform-pilot-python --directory ./pilot-template \
-  --variable "data_root=$CODER_APP_DATA" --variable development_stack=python --yes
-```
+The [workspace image workflow](https://github.com/EckPhi/coder-platform/actions/workflows/platform.yml)
+publishes the fourteen workspace variants. To promote a new workspace image
+set, put the workflow's `image-lock.json` in `template/` and include it in the
+next runtime release. Update `VERSION` before publishing a new runtime
+release and attach the runtime workflow's `release.json` to its GitHub
+release. The store uses that digest for every runtime role.
 
-Run the manual Kopia drill before applying the prebuilt template to the live
-`dev` workspace. See [recovery](recovery.md).
+See the [recovery guide](recovery.md) for Kopia setup and the disposable pilot.

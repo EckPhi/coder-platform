@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "commit": "c1f0fc37a522c037e43c77ff37fd6754d2a3d0fa",
+  "images": {
+    "flutter-amd64-ai": "ghcr.io/eckphi/coder-platform/workspace@sha256:23366100ef9362de7878c48eb2bca7518b539fcc482b40460774f907770202ab",
+    "flutter-amd64-core": "ghcr.io/eckphi/coder-platform/workspace@sha256:a0ab662f932d6876ea8baa0952cb59deb2d30c0183c51e98022c6cf14146c2ed",
+    "general-amd64-ai": "ghcr.io/eckphi/coder-platform/workspace@sha256:9432959157d8f456ba9b3bd71a6151a7d45d4d921d01acb711ab4e54ad7a2567",
+    "general-amd64-core": "ghcr.io/eckphi/coder-platform/workspace@sha256:0383e852a389fab9f5e2ae8db7fb9e78b9180efb0c5bc76a2d1a418b6d90daa8",
+    "general-arm64-ai": "ghcr.io/eckphi/coder-platform/workspace@sha256:82c2a0458e0e705c0fe0db88e7547cc3c2555dbb81b98a3e25c86acff6256b47",
+    "general-arm64-core": "ghcr.io/eckphi/coder-platform/workspace@sha256:0b658da9cd0ea09e961da8d938415f9ecf1ad54bd5e6d61d2473f9647ad9e3f6",
+    "python-amd64-ai": "ghcr.io/eckphi/coder-platform/workspace@sha256:9c8b421492149997c055c41348fe9a903d670c7e7f15c7c73917aaa7b67c7d3a",
+    "python-amd64-core": "ghcr.io/eckphi/coder-platform/workspace@sha256:e0c5e25bf51783f439a95b472e2e3b91903759d7efb68913cf19d2fe6cd2d176",
+    "python-arm64-ai": "ghcr.io/eckphi/coder-platform/workspace@sha256:dd9914fecb628c394469976d653ddf71c00ed5f18a9af338c8241d1897d69eb3",
+    "python-arm64-core": "ghcr.io/eckphi/coder-platform/workspace@sha256:6bfcc05630997bda480a849e07a20ee35ffd40c363113f88819536ccf31f2f1e",
+    "rust-amd64-ai": "ghcr.io/eckphi/coder-platform/workspace@sha256:16d47f567ac905c128d4c1132d15cc4aedc93d1fe311ab9d4a43eccddd53ce8e",
+    "rust-amd64-core": "ghcr.io/eckphi/coder-platform/workspace@sha256:570908a97c61a604de480b5db13eb2f2a875c86b8cd62d1bac5d0af0c3c6e466",
+    "rust-arm64-ai": "ghcr.io/eckphi/coder-platform/workspace@sha256:607728e5485ccd222dbec85cd5533c9f8cfc4b1a52b126e96a8d0bf4107552ff",
+    "rust-arm64-core": "ghcr.io/eckphi/coder-platform/workspace@sha256:5233d7503382be38ca940cb2b8edcd578db1cb10767373090959a91505b4008c"
+  }
+}

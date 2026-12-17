@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!bootstrap
+!bootstrap/*.sh
+!bootstrap/*.py
+!template
+!template/*.tf
+!template/.terraform.lock.hcl
+!template/image-lock.json
+!template/storage-migrate.sh
+!template/offload.py

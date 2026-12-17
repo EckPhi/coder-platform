@@ -11,10 +11,8 @@ fi
 if ! id -G coder | tr ' ' '\n' | grep -qx "$gid"; then
   addgroup coder "$group"
 fi
-mkdir -p /home/coder /runtime/bin
+mkdir -p /home/coder
 chown 1000:1000 /home/coder
-cp /opt/coder /runtime/bin/coder
-chmod 755 /runtime/bin/coder
 export CODER_ACCESS_URL="${CODER_DEV_ACCESS_URL_OVERRIDE:-$CODER_ACCESS_URL}"
 case "$CODER_ACCESS_URL" in
   http://localhost*|https://localhost*|http://127.*|https://127.*|http://\[::1\]*|https://\[::1\]*)

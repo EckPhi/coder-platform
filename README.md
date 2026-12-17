@@ -15,8 +15,9 @@ retain the rootless Docker sidecar and UUID-keyed workspace storage.
 
 Each target and architecture has an AI-enabled image and a core image. CI
 smoke-tests each build before pushing it to the private GitHub Container Registry.
-A successful main build also produces the full image lock and RunTipi bundle
-for that commit.
+A successful workspace build produces the
+image lock. The separate runtime workflow packages the selected lock, bootstrap,
+offload worker and restore hook in a custom, multi-architecture Coder image.
 
 - [Builds and deployment](docs/deploy.md)
 - [Backups, recovery, and the manual archive pilot](docs/recovery.md)

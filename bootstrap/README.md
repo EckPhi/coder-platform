@@ -2,7 +2,7 @@
 
 `server.sh` uses the upstream Alpine image's group tools and BusyBox `su`.
 It resolves the socket's actual GID, grants UID 1000 membership, prepares the
-persistent home and copies the matching static Coder CLI to `/runtime/bin`.
+persistent home. The matching Coder CLI is available at `/opt/coder`.
 It then replaces itself with an unprivileged Coder server. No package installs
 or socket permission changes occur during server startup.
 
@@ -25,7 +25,7 @@ succeeds. Errors stop bootstrap with a non-secret diagnostic and can be retried
 by restarting the app. CLI/API response details are inspected in Coder, not
 echoed into potentially public installation logs.
 
-The platform workflow packages bootstrap alongside the digest-pinned template.
+The custom runtime image contains bootstrap and the digest-pinned template.
 
 `lifecycle.py` supplies the equivalent of pre-stop/post-start handling through
 Docker SIGTERM and dependency ordering. The bootstrap service has thirty minutes

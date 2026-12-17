@@ -75,5 +75,54 @@ and restored files. Keep the original backup until that validation passes.
 Kopia in Docker, using disposable volumes. It verifies all snapshot contents,
 checks permissions and symlinks, then copies the staged archive into a fresh
 volume and reads it as UID 1000. Run that drill before the platform
-rollout. Automatic local-file eviction is a later phase, after testing operator
-recovery and designing a start/restore interlock.
+rollout.
+## Automatic workspace offloading
+
+On supported RunTipi releases, Coder Platform can move stopped workspace home and source to an off-host
+Kopia repository. The app setting **Enable workspace archive offloading** and
+the Coder parameter **Archive this workspace when inactive** both default off.
+Update a workspace to the new template, enable its parameter, start it once,
+then stop it. A workspace must have been both stopped and unused for the
+configured interval (default seven days). The worker checks every five
+minutes. Workspaces that are running, starting, or on an older template
+version are ineligible.
+
+First create a root-owned password file at
+`<Coder app-data>/offload/password` with mode 0600. Configure a native Kopia
+backend such as S3-compatible storage, with capacity for pinned archives.
+Use an off-host bucket or prefix dedicated to offloading. Regular snapshots
+from the separate Kopia app remain part of the backup plan. From the Coder
+app's Compose directory, run the following with the appropriate environment
+and backend arguments for your repository:
+
+```sh
+docker compose exec coder-dev-offload sh -ec '
+  export KOPIA_CONFIG_PATH=/offload/repository.config
+  export KOPIA_PASSWORD="$(cat /offload/password)"
+  exec /runtime/bin/kopia "$@"
+' sh repository connect s3 --bucket YOUR-BUCKET --prefix coder-offload/
+```
+
+Use `repository create` for a new repository. Keep the password, connection
+file and `offload/state` records in your control-plane backup and store the
+repository credentials off-host. If the Coder API session expires, restart
+the app to refresh its bootstrap credentials. In the regular Kopia app's
+policy, exclude the top-level `.offload` scratch directory from snapshots of
+`/data/workspaces`.
+
+Before reclaiming local space, the worker pins the archive, verifies its
+contents from a fresh cache, rechecks the stopped build, and records the
+remote reference durably. A failed backup or verification leaves workspace
+files in place. Starting the workspace restores it into staging and mounts
+the restored directories before the agent launches. A failed restore stops
+the build and can be retried after repository access is fixed. Keep enough
+free disk for the downloaded archive and extracted data during restoration.
+Disabling new offloads still permits restores. Restore and opt out of every
+offloaded workspace before rolling back to a template without offload support.
+
+Archives use a tar stream inside the Kopia snapshot to preserve ownership,
+modes, hardlinks, extended attributes and ACLs. Files tar cannot capture,
+such as stale sockets, defer eviction. Cache volumes and rootless Docker
+volumes have their own lifecycle. Archived snapshots remain pinned after
+restore. Remove a pin only after checking that no `offload/state` record
+references that snapshot and any required backup retention is covered.

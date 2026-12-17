@@ -68,7 +68,7 @@ def cli(api, *arguments):
     environment = {key: value for key, value in os.environ.items() if not key.startswith("CODER_DEV_ADMIN_") and key != "CODER_DEV_AI_GATEWAY_ADMIN_KEY"}
     environment.update(CODER_URL=api.url, CODER_SESSION_TOKEN=api.token, CODER_CONFIG_DIR="/tmp/coder-cli")
     try:
-        subprocess.run(["/runtime/bin/coder", *arguments], env=environment, stdin=subprocess.DEVNULL,
+        subprocess.run([os.environ.get("CODER_DEV_CLI", "/runtime/bin/coder"), *arguments], env=environment, stdin=subprocess.DEVNULL,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=1800)
     except (subprocess.SubprocessError, OSError) as error:
         raise BootstrapError(f"Coder CLI {arguments[0]} failed; inspect the template/workspace build in Coder.") from error
@@ -243,6 +243,7 @@ def main():
     import lifecycle
     state_path = Path("/state/state.json")
     journal = Path("/state/lifecycle.json")
+    template_dir = Path(os.environ.get("CODER_DEV_TEMPLATE_DIR", "/runtime/template"))
     api = API(os.environ["CODER_URL"])
 
     def shutdown(_signal, _frame):
@@ -277,7 +278,7 @@ def main():
     import fcntl
     with Path("/state/bootstrap.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        run(api, state_path, Path("/runtime/template"), os.environ)
+        run(api, state_path, template_dir, os.environ)
         try:
             lifecycle.resume(api, journal, save)
         except lifecycle.LifecycleError as error:
@@ -295,7 +296,7 @@ def main():
                     raise ai_gateway.GatewayError("Set the AI gateway admin key to enable workspace provisioning.")
                 status, _ = api.request("GET", "/api/v2/users/me")
                 if status == 401:
-                    run(api, state_path, Path("/runtime/template"), os.environ)
+                    run(api, state_path, template_dir, os.environ)
                 models = [model.strip() for model in os.environ.get("CODER_DEV_AI_GATEWAY_MODELS", "coding,fast").split(",") if model.strip()]
                 ai_gateway.sync(api, ai_gateway.Gateway(gateway_url, gateway_key), Path("/state/ai-gateway.json"), Path("/workspaces"), models)
             except (ai_gateway.GatewayError, BootstrapError, OSError, KeyError, ValueError):
