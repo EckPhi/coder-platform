@@ -12,11 +12,10 @@ jobs:
     env:
       RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
     steps:
-      - name: Require an Actions-triggering Renovate credential
+      - name: Check Renovate activation
         run: |
           if [[ -z "$RENOVATE_TOKEN" ]]; then
-            echo '::error::Configure RENOVATE_TOKEN for this repository so Renovate PRs trigger CI.'
-            exit 1
+            echo '::notice::Dependency discovery is paused until RENOVATE_TOKEN is configured.'
           fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -24,4 +23,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npx --yes renovate@40 "$GITHUB_REPOSITORY"
+      - if: env.RENOVATE_TOKEN != ''
+        run: npx --yes renovate@40 "$GITHUB_REPOSITORY"
