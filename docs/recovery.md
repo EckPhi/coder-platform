@@ -99,7 +99,7 @@ and backend arguments for your repository:
 docker compose exec coder-dev-offload sh -ec '
   export KOPIA_CONFIG_PATH=/offload/repository.config
   export KOPIA_PASSWORD="$(cat /offload/password)"
-  exec /runtime/bin/kopia "$@"
+  exec kopia "$@"
 ' sh repository connect s3 --bucket YOUR-BUCKET --prefix coder-offload/
 ```
 
