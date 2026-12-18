@@ -26,7 +26,11 @@ cleanup() {
   docker rm -fv "$prefix-offload" "$prefix-bootstrap" "$prefix-coder" "$prefix-db" >/dev/null 2>&1 || true
   for volume in "${created_volumes[@]}"; do docker volume rm "$volume" >/dev/null 2>&1 || true; done
   docker network rm "$network" >/dev/null 2>&1 || true
+  # Coder writes as UID 1000 and Kopia writes as root. The hosted runner
+  # cannot clean those files from the host without matching ownership.
+  docker run --rm --network none --entrypoint /bin/sh -v "$scratch:/scratch" "$image" -ec 'rm -rf /scratch/data'
   rm -rf "$scratch"
+  exit "$result"
 }
 trap cleanup EXIT
 
