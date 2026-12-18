@@ -14,12 +14,6 @@
       "matchStrings": ["# renovate: datasource=git-refs depName=(?<depName>[^ ]+) ref=(?<currentValue>[^\\r\\n]+)\\r?\\nARG [A-Z0-9_]+=(?<currentDigest>[a-f0-9]{40})"],
       "packageNameTemplate": "https://github.com/{{{depName}}}",
       "datasourceTemplate": "git-refs"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/^template\/main\\.tf$/"],
-      "matchStrings": ["name\\s*=\\s*\"(?<depName>docker):(?<currentValue>[^\"\\r\\n]+)\""],
-      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
