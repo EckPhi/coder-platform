@@ -3,10 +3,10 @@
 `server.sh` uses the upstream Alpine image's group tools and BusyBox `su`.
 It resolves the socket's actual GID, grants UID 1000 membership, prepares the
 persistent home. The matching Coder CLI is available at `/opt/coder`.
-It then replaces itself with an unprivileged Coder server. No package installs
+It then starts the supervisor, which launches Coder and bootstrap as UID 1000. No package installs
 or socket permission changes occur during server startup.
 
-`bootstrap.py` runs as UID 1000 in the pinned Python helper. PostgreSQL health
+`bootstrap.py` runs as UID 1000 alongside Coder in the runtime image. PostgreSQL health
 gates Coder startup; Coder health gates bootstrap. The supported first-user API
 creates an administrator only on HTTP 404. Other HTTP errors never trigger
 creation. It authenticates, discovers the organization, invokes `templates push`
@@ -19,8 +19,7 @@ an advisory file lock. Initial build failures can be retried; completed
 workspaces are left alone, including stopped/deleted ones. Changing a password
 in the UI requires updating the installer credential after token expiry.
 
-Both successful helper services stay alive, so RunTipi's restart policy cannot
-create an init-container restart loop. Health is recorded only after the work
+Coder and bootstrap remain supervised processes in the same container. Health is recorded only after the work
 succeeds. Errors stop bootstrap with a non-secret diagnostic and can be retried
 by restarting the app. CLI/API response details are inspected in Coder, not
 echoed into potentially public installation logs.

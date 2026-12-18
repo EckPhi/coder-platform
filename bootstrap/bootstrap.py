@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import signal
 import time
+import sys
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -238,6 +239,34 @@ def run(api, state_path, template_dir, environment, invoke=cli, templates=None):
     print("Bootstrap complete", flush=True)
 
 
+def stop_workspaces(api, state_path, journal):
+    import lifecycle
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    Path("/tmp/ready").unlink(missing_ok=True)
+    if not state_path.exists():
+        raise SystemExit(0)
+    try:
+        state = json.loads(state_path.read_text())
+        api.token = state.get("session_token", "")
+        status, user = api.request("GET", "/api/v2/users/me")
+        if status != 200:
+            status, login = api.request("POST", "/api/v2/users/login", {
+                "email": os.environ["CODER_DEV_ADMIN_EMAIL"],
+                "password": os.environ["CODER_DEV_ADMIN_PASSWORD"],
+            })
+            require(status, (201,), "Shutdown authentication")
+            api.token = login["session_token"]
+            status, user = api.request("GET", "/api/v2/users/me")
+        require(status, (200,), "Shutdown identity")
+        if user["id"] != state.get("user_id"):
+            raise BootstrapError("Shutdown identity differs from bootstrap; stop workspaces manually.")
+        lifecycle.stop(api, journal, save, Path("/workspaces"))
+    except (BootstrapError, lifecycle.LifecycleError, OSError, KeyError, ValueError):
+        print("Workspace shutdown failed; inspect bootstrap logs and stop workspaces manually before a consistent Kopia backup.", flush=True)
+        raise SystemExit(1)
+    raise SystemExit(0)
+
+
 def main():
     Path("/tmp/ready").unlink(missing_ok=True)
     import lifecycle
@@ -246,33 +275,10 @@ def main():
     template_dir = Path(os.environ.get("CODER_DEV_TEMPLATE_DIR", "/runtime/template"))
     api = API(os.environ["CODER_URL"])
 
-    def shutdown(_signal, _frame):
-        signal.signal(signal.SIGTERM, signal.SIG_IGN)
-        Path("/tmp/ready").unlink(missing_ok=True)
-        if not state_path.exists():
-            raise SystemExit(0)
-        try:
-            state = json.loads(state_path.read_text())
-            api.token = state.get("session_token", "")
-            status, user = api.request("GET", "/api/v2/users/me")
-            if status != 200:
-                status, login = api.request("POST", "/api/v2/users/login", {
-                    "email": os.environ["CODER_DEV_ADMIN_EMAIL"],
-                    "password": os.environ["CODER_DEV_ADMIN_PASSWORD"],
-                })
-                require(status, (201,), "Shutdown authentication")
-                api.token = login["session_token"]
-                status, user = api.request("GET", "/api/v2/users/me")
-            require(status, (200,), "Shutdown identity")
-            if user["id"] != state.get("user_id"):
-                raise BootstrapError("Shutdown identity differs from bootstrap; stop workspaces manually.")
-            lifecycle.stop(api, journal, save, Path("/workspaces"))
-        except (BootstrapError, lifecycle.LifecycleError, OSError, KeyError, ValueError):
-            print("Workspace shutdown failed; inspect bootstrap logs and stop workspaces manually before a consistent Kopia backup.", flush=True)
-            raise SystemExit(1)
-        raise SystemExit(0)
-
-    signal.signal(signal.SIGTERM, shutdown)
+    if sys.argv[1:] == ["stop"]:
+        stop_workspaces(api, state_path, journal)
+        return
+    signal.signal(signal.SIGTERM, lambda _signal, _frame: stop_workspaces(api, state_path, journal))
     # flock releases automatically after a crash; two bootstrap instances cannot
     # race to create a template or default workspace.
     import fcntl

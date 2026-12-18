@@ -8,12 +8,13 @@ versioned workspace image tags.
 
 [The RunTipi store](https://github.com/EckPhi/mistborn-store/tree/main/apps/coder-dev)
 pins the runtime release and provides the routing, settings, state, volume
-mounts and PostgreSQL service. The same image runs in three roles:
+mounts and PostgreSQL service. The same image runs in two roles:
 
-- `server` runs Coder under UID 1000 and provisions workspaces through the host
-  Docker socket. It stages the Kopia executable before opening the API.
-- `bootstrap` prepares app-data and workspace volumes, drops privileges,
-  publishes the templates, and handles graceful workspace shutdown and resume.
+- `server` prepares app-data and volume permissions, stages Kopia, and
+  supervises Coder and bootstrap. Coder runs under UID 1000 with Docker group
+  access. Bootstrap publishes the templates and handles graceful workspace
+  shutdown and resume. Readiness requires the API and bootstrap. On shutdown
+  the supervisor waits for bootstrap before signaling Coder.
 - `offload` checks opted-in stopped workspaces. It reads bootstrap state and
   has access to workspace data and the repository configuration.
 

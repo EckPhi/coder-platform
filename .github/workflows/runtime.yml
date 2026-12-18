@@ -136,7 +136,7 @@ jobs:
             [.manifests[] | [.platform.os, .platform.architecture] | join("/")] | sort == ["linux/amd64", "linux/arm64"]
           '
           jq -n --arg version "$version" --arg commit "$GITHUB_SHA" --arg image "$tag@$pinned" \
-            '{version: $version, commit: $commit, image: $image, checks: {ci: true, disposable_pilot: true}}' > release.json
+            '{version: $version, commit: $commit, image: $image, layout: "embedded-bootstrap", checks: {ci: true, disposable_pilot: true}}' > release.json
           gh release create "$version" release.json --target "$GITHUB_SHA" --title "Coder Platform $version" --generate-notes
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
