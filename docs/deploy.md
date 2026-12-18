@@ -29,12 +29,13 @@ Apply the new template explicitly to a stopped workspace. Restore any
 archived workspace and turn its offload setting off before selecting a
 template from before the offload feature.
 
-The hourly dependency workflow uses Renovate to track Coder, Kopia, workspace
-base images, tool versions, and Terraform dependencies. Configure the
-repository's `RENOVATE_TOKEN` with a repository-scoped GitHub App or fine-grained
-PAT that can open and update pull requests and trigger PR CI. Require the Coder
-runtime workflow checks in the default-branch ruleset so eligible dependency
-PRs can merge only after checks pass. PostgreSQL stays under RunTipi maintenance, with major upgrades handled manually.
+The Mend Renovate GitHub App tracks Coder, Kopia, workspace base images,
+tool versions, and Terraform dependencies. Install it on this repository
+only. Renovate opens pull requests and can merge eligible updates once the
+required **Coder release gate** check passes on the latest revision. This
+check covers verification, workspace image builds, and the disposable pilot
+on both AMD64 and ARM64. PostgreSQL stays under RunTipi maintenance, with
+major upgrades handled manually.
 
 The release workflow builds the workspace matrix and embeds the resulting
 digests in both runtime builds. It runs the disposable offload-and-restore pilot

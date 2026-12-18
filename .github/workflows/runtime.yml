@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths: ['Dockerfile', '.dockerignore', 'bootstrap/**', 'template/**', 'tests/**', '.github/workflows/runtime.yml', '.github/workflows/platform.yml', 'scripts/image-lock.py', 'scripts/runtime-version.sh']
   pull_request:
-    paths: ['Dockerfile', '.dockerignore', 'bootstrap/**', 'template/**', 'tests/**', '.github/workflows/runtime.yml', '.github/workflows/platform.yml', 'scripts/image-lock.py', 'scripts/runtime-version.sh']
   workflow_dispatch:
 
 permissions:
@@ -100,9 +99,26 @@ jobs:
           path: ${{ matrix.arch }}.txt
           if-no-files-found: error
 
+  release-gate:
+    name: Coder release gate
+    if: always()
+    needs: [verify, workspace-images, runtime]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require CI and both disposable pilots
+        env:
+          VERIFY: ${{ needs.verify.result }}
+          WORKSPACE_IMAGES: ${{ needs.workspace-images.result }}
+          RUNTIME: ${{ needs.runtime.result }}
+        run: |
+          if [[ "$VERIFY" != success || "$WORKSPACE_IMAGES" != success || "$RUNTIME" != success ]]; then
+            echo "::error::Verification=$VERIFY, workspace images=$WORKSPACE_IMAGES, runtime pilots=$RUNTIME"
+            exit 1
+          fi
+
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [verify, runtime]
+    needs: release-gate
     runs-on: ubuntu-latest
     permissions:
       contents: write
