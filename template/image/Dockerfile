@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ln -s /usr/bin/fdfind /usr/local/bin/fd
 # Install the shell framework and theme in the image, outside persistent home.
 # renovate: datasource=git-refs depName=ohmyzsh/ohmyzsh ref=master
-ARG OH_MY_ZSH_COMMIT=6010fb6260f359e71d99ba25f05f9215809b3ed2
+ARG OH_MY_ZSH_COMMIT=00c141115932577ef6b619e18e9238bf3ffdb283
 # renovate: datasource=git-refs depName=romkatv/powerlevel10k ref=master
 ARG POWERLEVEL10K_COMMIT=64df59615df306c7a8bb37d0a5a1ebc46337dfb1
 RUN git clone https://github.com/ohmyzsh/ohmyzsh.git /opt/oh-my-zsh && \
