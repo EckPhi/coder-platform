@@ -32,7 +32,7 @@ COPY zshrc /etc/skel/.zshrc
 COPY --from=python-runtime /usr/local /usr/local
 # Pin Python developer utilities; install outside the persisted developer home.
 # renovate: datasource=pypi depName=uv
-ARG UV_VERSION=0.13.8
+ARG UV_VERSION=0.14.0
 # renovate: datasource=pypi depName=conan
 ARG CONAN_VERSION=2.34.0
 # renovate: datasource=npm depName=pnpm
