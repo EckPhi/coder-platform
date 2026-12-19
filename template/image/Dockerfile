@@ -3,7 +3,7 @@ FROM docker:29.9.3-cli AS docker-cli
 # renovate: datasource=docker depName=python
 FROM python:3.14.8-bookworm AS python-runtime
 # renovate: datasource=docker depName=rust
-FROM rust:1.100.0-bookworm AS rust-runtime
+FROM rust:1.100.1-bookworm AS rust-runtime
 # renovate: datasource=docker depName=node
 FROM node:24.22.3-bookworm AS base
 USER root
