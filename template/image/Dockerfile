@@ -38,7 +38,7 @@ ARG CONAN_VERSION=2.34.0
 # renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=12.21.0
 # renovate: datasource=npm depName=bun
-ARG BUN_VERSION=1.4.5
+ARG BUN_VERSION=1.5.0
 RUN python3 -m venv /opt/dev-tools && \
     /opt/dev-tools/bin/pip install --no-cache-dir "uv==$UV_VERSION" "conan==$CONAN_VERSION" && \
     npm install -g "pnpm@$PNPM_VERSION" "bun@$BUN_VERSION" && \
