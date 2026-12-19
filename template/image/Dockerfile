@@ -20,7 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # renovate: datasource=git-refs depName=ohmyzsh/ohmyzsh ref=master
 ARG OH_MY_ZSH_COMMIT=00c141115932577ef6b619e18e9238bf3ffdb283
 # renovate: datasource=git-refs depName=romkatv/powerlevel10k ref=master
-ARG POWERLEVEL10K_COMMIT=64df59615df306c7a8bb37d0a5a1ebc46337dfb1
+ARG POWERLEVEL10K_COMMIT=00919c410b0b831044202028b0d77caa1a3a2f5a
 RUN git clone https://github.com/ohmyzsh/ohmyzsh.git /opt/oh-my-zsh && \
     git -C /opt/oh-my-zsh checkout "$OH_MY_ZSH_COMMIT" && \
     mkdir -p /opt/oh-my-zsh/custom/themes && \
