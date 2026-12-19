@@ -49,7 +49,7 @@ ARG CODEX_VERSION=0.169.0
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.353
 # renovate: datasource=npm depName=opencode-ai
-ARG OPENCODE_VERSION=1.19.5
+ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=pypi depName=omnigent
 ARG OMNIGENT_VERSION=0.22.0
 # renovate: datasource=npm depName=@oh-my-pi/pi-coding-agent
