@@ -1,7 +1,7 @@
 # renovate: datasource=docker depName=kopia/kopia
 FROM kopia/kopia:20261110.0.231742 AS kopia
 # renovate: datasource=docker depName=ghcr.io/coder/coder
-FROM ghcr.io/coder/coder:v2.36.6
+FROM ghcr.io/coder/coder:v2.40.2
 USER 0:0
 RUN apk add --no-cache python3 tar coreutils util-linux tini
 COPY --from=kopia /bin/kopia /usr/local/bin/kopia
