@@ -85,7 +85,7 @@ ENTRYPOINT ["/usr/local/bin/workspace-entrypoint"]
 # Add Python-specific development and browser runtime dependencies.
 FROM base AS python
 # renovate: datasource=pypi depName=poetry
-ARG POETRY_VERSION=2.2.1
+ARG POETRY_VERSION=2.5.3
 ENV PATH=/usr/local/bin:/opt/dev-tools/bin:$PATH
 RUN /opt/dev-tools/bin/pip install --no-cache-dir "poetry==$POETRY_VERSION" && \
     apt-get update && apt-get install -y --no-install-recommends \
