@@ -75,6 +75,8 @@ jobs:
             python3 /opt/coder-platform/template/offload.py --help
             test -r /opt/coder-platform/template/image-lock.json
           '
+      - name: Test RunTipi S3 settings with offloading disabled
+        run: tests/kopia-s3-setup.sh coder-runtime:ci
       - name: Run disposable offload and restore pilot
         run: tests/offload-pilot.sh coder-runtime:ci
       - name: Push the tested native image

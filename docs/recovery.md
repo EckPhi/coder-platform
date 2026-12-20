@@ -87,6 +87,19 @@ configured interval (default seven days). The worker checks every five
 minutes. Workspaces that are running, starting, or on an older template
 version are ineligible.
 
+For RunTipi installs, fill in the Coder app's offload S3 fields while the
+offload switch is still off. Supply a dedicated bucket prefix, a static access
+key and secret, and the Kopia password. For S3-compatible storage, specify the
+HTTPS hostname and optional port and set the region as required. Enable
+**Initialize a new offload repository** only for an unused prefix. The worker
+connects on startup and logs `Kopia S3 repository is ready.` when it saves
+the configuration. The worker retains an existing connection, including one
+previously configured with the Kopia CLI. Restore requires the same connection
+and password as the archive. Keep `offload/` and its credentials backed up.
+
+For other backends or installations without the RunTipi form, use the manual
+setup below.
+
 First create a root-owned password file at
 `<Coder app-data>/offload/password` with mode 0600. Configure a native Kopia
 backend such as S3-compatible storage, with capacity for pinned archives.
