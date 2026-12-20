@@ -36,7 +36,7 @@ ARG UV_VERSION=0.13.8
 # renovate: datasource=pypi depName=conan
 ARG CONAN_VERSION=2.35.0
 # renovate: datasource=npm depName=pnpm
-ARG PNPM_VERSION=12.21.0
+ARG PNPM_VERSION=12.30.1
 # renovate: datasource=npm depName=bun
 ARG BUN_VERSION=1.5.0
 RUN python3 -m venv /opt/dev-tools && \
