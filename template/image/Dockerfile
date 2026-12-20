@@ -1,5 +1,5 @@
 # renovate: datasource=docker depName=docker
-FROM docker:29.9.3-cli AS docker-cli
+FROM docker:29.10.2-cli AS docker-cli
 # renovate: datasource=docker depName=python
 FROM python:3.14.8-bookworm AS python-runtime
 # renovate: datasource=docker depName=rust
