@@ -1,12 +1,67 @@
 """Initialize the offload worker's shared Kopia connection from RunTipi settings."""
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
 
 class RepositorySetupError(Exception):
     pass
+
+
+# Provider response bodies, request URLs and Kopia stderr may contain credentials.
+# Match known diagnostics and render only fixed messages, never captured text.
+S3_ERRORS = (
+    (r"\bSignatureDoesNotMatch\b|request signature we calculated does not match", "SignatureDoesNotMatch"),
+    (r"\bInvalidAccessKeyId\b|access key id you provided does not exist", "InvalidAccessKeyId"),
+    (r"\b(?:ExpiredToken|InvalidToken)\b", "invalid or expired S3 token"),
+    (r"\b(?:AuthorizationHeaderMalformed|IncorrectEndpoint|PermanentRedirect)\b|wrong region",
+     "S3 endpoint or signing region mismatch"),
+    (r"\bNoSuchBucket\b|specified bucket does not exist", "NoSuchBucket"),
+    (r"\bAccessDenied\b|access denied|\bforbidden\b", "AccessDenied"),
+    (r"\b(?:NotImplemented|UnsupportedOperation)\b|not implemented", "S3 operation not supported"),
+    (r"\bXAmzContentSHA256Mismatch\b", "XAmzContentSHA256Mismatch"),
+    (r"\b(?:InvalidRequest|InvalidArgument|InvalidBucketName|MissingContentLength)\b"
+     r"|invalid request|missing content.length", "S3 rejected the request"),
+    (r"\b(?:SlowDown|Throttling|TooManyRequests)\b", "S3 rate limit"),
+    (r"invalid (?:repository )?password|wrong (?:repository )?password|incorrect (?:repository )?password"
+     r"|unable to decrypt (?:the )?repository", "Kopia repository password rejected"),
+    (r"\bNoSuchKey\b|specified key does not exist|BLOB not found|repository not initialized"
+     r"|repository does not exist", "repository metadata not found"),
+    (r"x509:|tls handshake|certificate verify|certificate signed by unknown authority", "TLS connection failed"),
+    (r"no such host|temporary failure in name resolution|server misbehaving", "DNS lookup failed"),
+    (r"connection refused|network is unreachable", "S3 endpoint unreachable"),
+    (r"i/o timeout|connection timed out|deadline exceeded", "S3 request timed out"),
+)
+HTTP_STATUS = re.compile(r"\b(?:http(?:/\d(?:\.\d)?)?\s+|status(?:\s+code|code)?[\s:=]+)([45]\d{2})\b", re.I)
+
+
+def kopia_failure(stderr, returncode):
+    for pattern, diagnostic in S3_ERRORS:
+        if re.search(pattern, stderr, re.I):
+            return diagnostic
+    status = HTTP_STATUS.search(stderr)
+    if status:
+        return f"HTTP {int(status[1])}"
+    return f"unrecognized error (exit {returncode})"
+
+
+def run_repository(binary, operation, args, env):
+    with tempfile.TemporaryFile() as errors:
+        try:
+            result = subprocess.run([binary, "repository", operation, *args], env=env,
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                    stderr=errors, timeout=60, check=False)
+        except subprocess.TimeoutExpired as error:
+            raise RepositorySetupError(f"Kopia S3 {operation} timed out.") from error
+        except OSError as error:
+            raise RepositorySetupError(f"Kopia S3 {operation} could not start.") from error
+        if result.returncode == 0:
+            return None
+        # The final lines contain Kopia's summary. Keep the read bounded.
+        errors.seek(max(0, errors.tell() - 65536))
+        return f"{operation}: {kopia_failure(errors.read().decode(errors='replace'), result.returncode)}"
 
 
 def configure_repository(directory, binary):
@@ -49,19 +104,14 @@ def configure_repository(directory, binary):
             if fields[option]:
                 args.append(f"--{option.lower()}={fields[option]}")
 
-        def run(*command):
-            return subprocess.run([binary, *command], env=env, stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                  timeout=60, check=False).returncode == 0
-
-        try:
-            connected = run("repository", "connect", *args)
-            if not connected and fields["CREATE"] == "true":
-                connected = run("repository", "create", *args)
-            if not connected or not staged_config.is_file() or staged_config.stat().st_size == 0:
-                raise RepositorySetupError("Kopia S3 setup failed. Check the bucket, credentials and repository password.")
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise RepositorySetupError("Kopia S3 setup could not complete.") from error
+        failure = run_repository(binary, "connect", args, env)
+        if failure and fields["CREATE"] == "true":
+            failure_to_create = run_repository(binary, "create", args, env)
+            failure = f"{failure}. {failure_to_create}" if failure_to_create else None
+        if failure:
+            raise RepositorySetupError(f"Kopia S3 setup failed. {failure}.")
+        if not staged_config.is_file() or staged_config.stat().st_size == 0:
+            raise RepositorySetupError("Kopia completed S3 setup without saving a connection file.")
 
         # Publish the config last. A retry can reuse a password written before an interruption.
         staged_password = staging / "password"
