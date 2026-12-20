@@ -93,7 +93,10 @@ key and secret, and the Kopia password. For S3-compatible storage, specify the
 HTTPS hostname and optional port and set the region as required. Enable
 **Initialize a new offload repository** only for an unused prefix. The worker
 connects on startup and logs `Kopia S3 repository is ready.` when it saves
-the configuration. The worker retains an existing connection, including one
+the configuration. Setup failures report which Kopia step failed and a
+recognized S3 code or connection error when available. Worker logs omit raw
+provider responses, request URLs and credentials. The worker retains an
+existing connection, including one
 previously configured with the Kopia CLI. Restore requires the same connection
 and password as the archive. Keep `offload/` and its credentials backed up.
 
