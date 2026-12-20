@@ -256,18 +256,22 @@ def safe_error(error):
 def worker(volume, configuration, kopia):
     from bootstrap import API
     from lifecycle import LifecycleError
+    from offload_repository import configure_repository, RepositorySetupError
 
     api = API(os.environ["CODER_URL"])
     hours = float(os.environ.get("CODER_DEV_OFFLOAD_IDLE_HOURS", "168"))
     if not math.isfinite(hours) or hours < 1:
         raise OffloadError("Inactive hours must be at least one")
     while True:
-        if os.environ.get("CODER_DEV_OFFLOAD_ENABLED") == "true":
-            try:
+        try:
+            configure_repository(configuration, kopia.binary)
+            if os.environ.get("CODER_DEV_OFFLOAD_ENABLED") == "true":
                 api.token = json.loads(Path("/bootstrap/state.json").read_text())["session_token"]
                 scan(api, volume, configuration, kopia, hours)
-            except (LifecycleError, OSError, ValueError, KeyError) as error:
-                print(f"Offload scan deferred: {safe_error(error)}", flush=True)
+        except RepositorySetupError as error:
+            print(f"Offload setup deferred: {error}", flush=True)
+        except (LifecycleError, OSError, ValueError, KeyError) as error:
+            print(f"Offload scan deferred: {safe_error(error)}", flush=True)
         time.sleep(300)
 
 
