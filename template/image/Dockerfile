@@ -53,7 +53,7 @@ ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=pypi depName=omnigent
 ARG OMNIGENT_VERSION=0.26.0
 # renovate: datasource=npm depName=@oh-my-pi/pi-coding-agent
-ARG OMP_VERSION=18.22.2
+ARG OMP_VERSION=19.8.6
 # renovate: datasource=pypi depName=mistral-vibe
 ARG VIBE_VERSION=3.2.7
 ARG ENABLE_AI_AGENTS=true
