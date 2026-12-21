@@ -5,7 +5,7 @@ FROM python:3.14.8-bookworm AS python-runtime
 # renovate: datasource=docker depName=rust
 FROM rust:1.100.1-bookworm AS rust-runtime
 # renovate: datasource=docker depName=node
-FROM node:24.22.3-bookworm AS base
+FROM node:26.15.1-bookworm AS base
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git git-lfs curl wget ca-certificates openssh-client rsync bash zsh jq \
@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ln -s /usr/bin/fdfind /usr/local/bin/fd
 # Install the shell framework and theme in the image, outside persistent home.
 # renovate: datasource=git-refs depName=ohmyzsh/ohmyzsh ref=master
-ARG OH_MY_ZSH_COMMIT=00c141115932577ef6b619e18e9238bf3ffdb283
+ARG OH_MY_ZSH_COMMIT=3655f0065ddc5d5c53211581de215a3d7f95ed5b
 # renovate: datasource=git-refs depName=romkatv/powerlevel10k ref=master
 ARG POWERLEVEL10K_COMMIT=00919c410b0b831044202028b0d77caa1a3a2f5a
 RUN git clone https://github.com/ohmyzsh/ohmyzsh.git /opt/oh-my-zsh && \
@@ -53,9 +53,9 @@ ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=pypi depName=omnigent
 ARG OMNIGENT_VERSION=0.26.0
 # renovate: datasource=npm depName=@oh-my-pi/pi-coding-agent
-ARG OMP_VERSION=18.22.2
+ARG OMP_VERSION=19.8.6
 # renovate: datasource=pypi depName=mistral-vibe
-ARG VIBE_VERSION=2.26.1
+ARG VIBE_VERSION=3.2.7
 ARG ENABLE_AI_AGENTS=true
 RUN if [ "$ENABLE_AI_AGENTS" = true ]; then \
       npm install -g "@openai/codex@$CODEX_VERSION" "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" "opencode-ai@$OPENCODE_VERSION" && \
