@@ -5,7 +5,7 @@ FROM python:3.14.8-bookworm AS python-runtime
 # renovate: datasource=docker depName=rust
 FROM rust:1.100.1-bookworm AS rust-runtime
 # renovate: datasource=docker depName=node
-FROM node:24.24.0-bookworm AS base
+FROM node:26.15.1-bookworm AS base
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git git-lfs curl wget ca-certificates openssh-client rsync bash zsh jq \
