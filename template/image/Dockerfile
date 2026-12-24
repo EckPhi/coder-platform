@@ -111,7 +111,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # The pinned Flutter release is AMD64-only.
 FROM base AS flutter
 # renovate: datasource=github-tags depName=flutter/flutter
-ARG FLUTTER_RELEASE=3.50.3
+ARG FLUTTER_RELEASE=3.50.4
 RUN test "`dpkg --print-architecture`" = amd64 && \
     apt-get update && apt-get install -y --no-install-recommends \
     xz-utils libglu1-mesa libgtk-3-dev liblzma-dev openjdk-17-jdk-headless && \
