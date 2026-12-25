@@ -51,7 +51,7 @@ ARG CLAUDE_CODE_VERSION=2.1.358
 # renovate: datasource=npm depName=opencode-ai
 ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=pypi depName=omnigent
-ARG OMNIGENT_VERSION=0.26.0
+ARG OMNIGENT_VERSION=0.27.0
 # renovate: datasource=npm depName=@oh-my-pi/pi-coding-agent
 ARG OMP_VERSION=19.8.14
 # renovate: datasource=pypi depName=mistral-vibe
