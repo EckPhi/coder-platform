@@ -34,7 +34,7 @@ COPY --from=python-runtime /usr/local /usr/local
 # renovate: datasource=pypi depName=uv
 ARG UV_VERSION=0.14.0
 # renovate: datasource=pypi depName=conan
-ARG CONAN_VERSION=2.35.0
+ARG CONAN_VERSION=2.36.0
 # renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=12.30.1
 # renovate: datasource=npm depName=bun
