@@ -1,5 +1,5 @@
 # renovate: datasource=docker depName=kopia/kopia
-FROM kopia/kopia:20261110.0.231742 AS kopia
+FROM kopia/kopia:20261223.0.184337 AS kopia
 # renovate: datasource=docker depName=ghcr.io/coder/coder
 FROM ghcr.io/coder/coder:v2.40.4
 USER 0:0
